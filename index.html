@@ -1246,7 +1246,10 @@
       const changed = index !== currentPlatform;
       if (withSound && !changed) return;
       currentPlatform = index;
-      if (withSound) prepareTicks(albumSound).then(() => playTick(albumSound));
+      if (withSound) {
+        prepareTicks(albumSound);
+        playTick(albumSound);
+      }
       const defaultBadge = PLATFORM_BADGES[link.name];
       const badgeSource = link.badge ?? defaultBadge;
       platformLink.setAttribute('aria-label', link.name);
@@ -1390,8 +1393,9 @@
     const albumSound = { url: CONFIG.albumTick, frequency: 950, tail: 360, spacing: .046 };
 
     async function prepareTicks(sound = dialSound) {
-      if (!window.AudioContext) return;
-      context ??= new AudioContext();
+      const AudioContext = window.AudioContext ?? window.webkitAudioContext;
+      if (!AudioContext) return;
+      context ??= new AudioContext({ latencyHint: 'interactive' });
 
       if (sound.url && !sound.loading) {
         sound.loading = fetch(sound.url)
@@ -1404,11 +1408,22 @@
           .catch(() => {});
       }
 
-      if (context.state === 'suspended') await context.resume().catch(() => {});
+      if (context.state !== 'running') await context.resume().catch(() => {});
+      if (context.state !== 'running') return;
+
+      for (const effect of [dialSound, albumSound]) {
+        const pending = effect.pendingAt;
+        effect.pendingAt = undefined;
+        if (pending !== undefined && performance.now() - pending < 300) playTick(effect);
+      }
     }
 
     function playTick(sound = dialSound) {
-      if (context?.state !== 'running') return;
+      if (!context) return;
+      if (context.state !== 'running') {
+        sound.pendingAt = performance.now();
+        return;
+      }
       const at = Math.max(context.currentTime, sound.nextAt ?? 0);
       sound.nextAt = at + sound.spacing;
 
@@ -1436,6 +1451,15 @@
       click.start(at);
       click.stop(at + .025);
     }
+
+    function unlockInterfaceAudio(event) {
+      if (event.isTrusted && context?.state !== 'running') prepareTicks();
+    }
+
+    // Touch activation arrives on release in mobile browsers.
+    addEventListener('pointerup', unlockInterfaceAudio, { capture: true });
+    addEventListener('touchend', unlockInterfaceAudio, { capture: true, passive: true });
+    addEventListener('keydown', unlockInterfaceAudio, { capture: true });
 
     addEventListener('resize', resize);
     portrait.addEventListener('change', () => {
