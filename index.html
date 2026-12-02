@@ -135,6 +135,15 @@
       user-select: none;
     }
 
+    body:not(.opening) .album {
+      animation: cover-appear .52s cubic-bezier(.2, .75, .25, 1) var(--cover-delay, 0ms) backwards;
+    }
+
+    @keyframes cover-appear {
+      from { opacity: 0; translate: 0 18px; }
+      to { opacity: var(--tile-opacity, 0); translate: 0 0; }
+    }
+
     .album, #cover { border: 1px solid #ffffff55; }
     #cover:not(:has(img)) { visibility: hidden; }
 
@@ -394,7 +403,16 @@
 
     @media (max-aspect-ratio: 1/1), (pointer: coarse) {
       #main-stage { width: 680px; height: 1030px; }
-      #main-stage .logo { inset: var(--mobile-logo-y, 175px) 0 auto; transform: translateY(-50%); }
+      #main-stage .logo {
+        inset: var(--mobile-logo-y, 175px) 0 auto;
+        transform: translateY(-50%);
+        animation: mobile-logo-arrive 2.05s both;
+      }
+
+      @keyframes mobile-logo-arrive {
+        0%, 42% { translate: 0 calc(515px - var(--mobile-logo-y, 175px)); }
+        100% { translate: 0 0; }
+      }
       #brand { position: relative; transform: none; }
       #brand .wordmark { font-size: 132px; }
       #brand .star {
@@ -876,6 +894,10 @@
     const featuredAlbum = CONFIG.albums.findIndex(album => album.featured);
     const discographyCenter = firstAlbum + (featuredAlbum >= 0 ? featuredAlbum : Math.min(2, albums.length - 1));
     const sectionCenters = [Math.floor((socials.length - 1) / 2), discographyCenter, contactIndex];
+    albums.forEach((tile, index) => {
+      const distance = Math.abs(firstAlbum + index - discographyCenter);
+      tile.style.setProperty('--cover-delay', `${Math.min(distance * 80, 240)}ms`);
+    });
     offset = targetOffset = discographyCenter;
     let lastMobileStep = Math.round(offset);
 
@@ -917,7 +939,7 @@
       stage.style.setProperty('--right-center', `${geometry.rightX}px`);
       document.documentElement.style.setProperty('--scale', scale);
       if (mobile) {
-        stage.style.setProperty('--mobile-logo-y', `${515 - innerHeight * .335 / scale}px`);
+        stage.style.setProperty('--mobile-logo-y', `${515 - innerHeight * .30 / scale}px`);
       }
       angle = mobile ? mobileAngle(offset) : gallerySectionProgress(offset) * stopAngle;
       targetAngle = mobile ? mobileAngle(targetOffset) : gallerySectionProgress(targetOffset) * stopAngle;
@@ -937,6 +959,7 @@
 
       tile.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${size}) ${extra}`;
       tile.style.opacity = opacity;
+      tile.style.setProperty('--tile-opacity', opacity);
       tile.style.visibility = opacity > .005 ? 'visible' : 'hidden';
       tile.style.pointerEvents = interactive ? 'auto' : 'none';
       tile.inert = !interactive;
@@ -1423,13 +1446,16 @@
     resize();
 
     async function revealGallery() {
-      const logoAnimations = $('#brand').getAnimations().map(animation => animation.finished);
+      const logoAnimations = $('.logo').getAnimations({ subtree: true }).map(animation => animation.finished);
+      const minimumIntro = reducedMotion.matches ? Promise.resolve() :
+        new Promise(resolve => setTimeout(resolve, 2200));
       let coverTimeout;
       const coverDeadline = new Promise(resolve => {
         coverTimeout = setTimeout(resolve, 10000);
       });
       await Promise.all([
         Promise.allSettled(logoAnimations),
+        minimumIntro,
         Promise.race([Promise.allSettled(coverRequests), coverDeadline])
       ]);
       clearTimeout(coverTimeout);
