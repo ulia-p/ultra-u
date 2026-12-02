@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#030303">
   <title>UltraU</title>
+  <link rel="icon" type="image/png" href="./favicon.png">
+  <link rel="preload" as="image" href="./price_cover.jpg" fetchpriority="high">
 
   <style>
     :root {
@@ -23,7 +25,7 @@
     button { border: 0; padding: 0; background: none; cursor: pointer; }
     a { text-decoration: none; }
     [hidden] { display: none !important; }
-    :focus-visible { outline: 2px solid #fff; outline-offset: 5px; }
+    :focus-visible { outline: 1px solid #777; outline-offset: 4px; }
 
     #world {
       position: fixed;
@@ -325,8 +327,8 @@
       transition: top .22s;
     }
 
-    #platform-control:focus-within #platform-thumb {
-      outline: 1px solid #fff;
+    #platform:focus-visible ~ #platform-thumb {
+      outline: 1px solid #777;
       outline-offset: 3px;
     }
 
@@ -453,7 +455,12 @@
         width: var(--ellipse-width);
         height: var(--ellipse-height);
         transform: translateX(-50%);
-        border-top: 1px solid #777;
+        padding: 1.5px;
+        box-sizing: border-box;
+        background: linear-gradient(110deg, #292929 8%, #a8a8a8 28%, #555 47%, #c3c3c3 65%, #333 90%);
+        mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        mask-composite: exclude;
+        clip-path: inset(0 0 50%);
         border-radius: 50%;
         pointer-events: none;
       }
@@ -482,7 +489,7 @@
         touch-action: none;
       }
 
-      #section-track:has(#mobile-section:focus-visible) #section-thumb { outline: 2px solid #fff; outline-offset: 3px; }
+      #section-track:has(#mobile-section:focus-visible) #section-thumb { outline: 1px solid #777; outline-offset: 3px; }
 
       #detail-stage {
         top: 50%;
@@ -492,7 +499,23 @@
         transform: translate(-50%, -50%);
       }
 
-      #cover { left: 17%; top: -9%; width: 66%; border-radius: 12%; font-size: clamp(16px, 5vw, 25px); }
+      #detail[open] { animation-duration: .42s; }
+
+      #detail[open] #detail-stage {
+        animation: detail-rise .46s cubic-bezier(.2, .75, .24, 1) both;
+      }
+
+      @keyframes detail-rise {
+        from { translate: 0 26px; }
+        to { translate: 0 0; }
+      }
+
+      @keyframes platform-badge-in {
+        from { opacity: 0; translate: 0 4px; }
+        to { opacity: 1; translate: 0 0; }
+      }
+
+      #cover { -webkit-touch-callout: none; left: 17%; top: -9%; width: 66%; border-radius: 12%; font-size: clamp(16px, 5vw, 25px); }
       #release-caption { top: 60%; left: 8%; width: 84%; }
       #release-caption h2 { font-size: 17px; }
       #release-caption p { margin-top: 5px; font-size: 14px; }
@@ -508,13 +531,15 @@
       }
 
       #platform-thumb {
-        left: var(--position, 10%);
+        left: var(--drag-position, var(--position, 10%));
         top: 50%;
         width: calc(var(--platform-thumb-length) * .65);
         height: calc(var(--platform-thumb-width) * .65);
         transform: translate(-50%, -50%);
-        transition: left .22s;
+        transition: left .32s cubic-bezier(.22, .75, .25, 1);
       }
+
+      #platform-control.dragging #platform-thumb { transition: none; }
 
       #platform-link {
         display: grid;
@@ -525,10 +550,14 @@
         min-height: 44px;
         transform: translateX(-50%);
         font-size: 16px;
-        transition: left .22s;
+        transition: left .32s cubic-bezier(.22, .75, .25, 1);
       }
 
-      #platform-link img { max-width: 140px; max-height: 32px; }
+      #platform-link img {
+        max-width: 140px;
+        max-height: 32px;
+        animation: platform-badge-in .22s ease-out both;
+      }
       #close { left: auto; right: 3%; top: -19%; width: 44px; height: 44px; }
     }
 
@@ -717,6 +746,7 @@
     const cover = $('#cover');
     const platform = $('#platform');
     const platformLink = $('#platform-link');
+    const platformControl = $('#platform-control');
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const portrait = matchMedia('(max-aspect-ratio: 1/1), (pointer: coarse)');
     const mobileSection = $('#mobile-section');
@@ -740,7 +770,7 @@
     let dialWheelStepped = false;
 
     let introSkipped = false;
-    const introStart = performance.now() + 2780;
+    const introStart = performance.now() + 80;
 
     function makeButton(label, parent) {
       const button = document.createElement('button');
@@ -758,12 +788,14 @@
       const label = document.createElement('span');
       label.className = 'art-label';
       label.textContent = item.name;
+      label.hidden = element.matches('.album, #cover');
       element.append(label);
 
       if (item.image) {
         const image = new Image();
         image.alt = '';
         image.draggable = false;
+        if (item.featured) image.fetchPriority = 'high';
         image.onload = () => {
           if (label.parentElement === element) label.replaceWith(image);
         };
@@ -973,9 +1005,9 @@
         const album = index >= firstAlbum && index < contactIndex;
         const fromCenter = Math.abs(index - discographyCenter);
         const entrance = immediate || introSkipped ? 1 :
-          clamp((time - introStart - fromCenter * 110) / 880, 0, 1);
+          clamp((time - introStart - fromCenter * 65) / 300, 0, 1);
         if (entrance < 1) introPending = true;
-        const degrees = (index - offset) * cardSpacing - (fromCenter ? 76 : 0) * (1 - ease(entrance));
+        const degrees = (index - offset) * cardSpacing - (fromCenter ? 24 : 0) * (1 - ease(entrance));
         const face = Math.max(0, Math.cos(rad(degrees)));
         const edge = Math.sin(rad(clamp(degrees, -90, 90)));
         const size = album ? (mobile ? .68 + .67 * face ** 3.5 : .76 + .29 * face) :
@@ -1225,7 +1257,7 @@
       const position = portrait.matches
         ? 10 + 80 * index / Math.max(1, releaseLinks.length - 1)
         : 23 + 68 * index / Math.max(1, releaseLinks.length - 1);
-      $('#platform-control').style.setProperty('--position', `${position}%`);
+      platformControl.style.setProperty('--position', `${position}%`);
     }
 
     function openAlbum(album, from) {
@@ -1244,7 +1276,7 @@
       }));
       platform.max = Math.max(0, releaseLinks.length - 1);
       platform.value = 0;
-      $('#platform-control').hidden = releaseLinks.length === 0;
+      platformControl.hidden = releaseLinks.length === 0;
       showPlatform();
       document.body.classList.add('details');
       dialog.showModal();
@@ -1255,15 +1287,20 @@
       const progress = portrait.matches
         ? clamp(((event.clientX - rect.left) / rect.width - .1) / .8, 0, 1)
         : clamp(((event.clientY - rect.top) / rect.height - .23) / .68, 0, 1);
-      platform.value = Math.round(progress * Number(platform.max));
+      const max = Number(platform.max);
+      if (portrait.matches && max > 0) {
+        platformControl.style.setProperty('--drag-position', `${10 + 80 * progress}%`);
+      }
+      platform.value = Math.round(progress * max);
       showPlatform(true);
     }
 
     platform.addEventListener('pointerdown', event => {
       if (event.button !== 0 || platformDrag !== undefined) return;
       event.preventDefault();
-      platform.focus();
+      platform.focus({ preventScroll: true });
       platformDrag = event.pointerId;
+      if (portrait.matches) platformControl.classList.add('dragging');
       platform.setPointerCapture(event.pointerId);
       changePlatform(event);
     });
@@ -1272,10 +1309,16 @@
       if (event.pointerId === platformDrag) changePlatform(event);
     });
 
-    platform.addEventListener('lostpointercapture', () => { platformDrag = undefined; });
+    function endPlatformDrag() {
+      platformDrag = undefined;
+      platformControl.classList.remove('dragging');
+      platformControl.style.removeProperty('--drag-position');
+    }
+
+    platform.addEventListener('lostpointercapture', endPlatformDrag);
     platform.addEventListener('input', () => showPlatform(true));
 
-    $('#platform-control').addEventListener('wheel', event => {
+    platformControl.addEventListener('wheel', event => {
       event.preventDefault();
       const delta = portrait.matches && Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
       if (!delta || platformDrag !== undefined) return;
@@ -1294,6 +1337,7 @@
 
     dialog.addEventListener('close', () => {
       document.body.classList.remove('details');
+      endPlatformDrag();
       coverDrag = undefined;
       cover.classList.remove('dragging');
       cover.style.transform = '';
@@ -1301,7 +1345,8 @@
     });
 
     cover.addEventListener('pointerdown', event => {
-      if (event.button !== 0 || coverDrag || reducedMotion.matches) return;
+      if (event.button !== 0 || coverDrag) return;
+      event.preventDefault();
       coverDrag = { id: event.pointerId, x: event.clientX, y: event.clientY };
       cover.setPointerCapture(event.pointerId);
       cover.classList.add('dragging');
@@ -1309,9 +1354,9 @@
 
     cover.addEventListener('pointermove', event => {
       if (coverDrag?.id !== event.pointerId) return;
-      const zoom = portrait.matches ? 1 : scale;
-      const x = clamp((event.clientX - coverDrag.x) * .28 / zoom, -54, 54);
-      const y = clamp((event.clientY - coverDrag.y) * .28 / zoom, -54, 54);
+      const sensitivity = portrait.matches ? .7 : .28 / scale;
+      const x = clamp((event.clientX - coverDrag.x) * sensitivity, -54, 54);
+      const y = clamp((event.clientY - coverDrag.y) * sensitivity, -54, 54);
       cover.style.transform = `translate(${x}px, ${y}px) rotate(${x / 13}deg)`;
     });
 
