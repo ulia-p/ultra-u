@@ -31,10 +31,10 @@
       position: fixed;
       inset: 0;
       overflow: hidden;
-      transition: filter .45s, opacity .45s;
+      transition: filter .72s cubic-bezier(.22, 1, .36, 1), opacity .72s cubic-bezier(.22, 1, .36, 1);
     }
 
-    body.details #world { filter: blur(28px); opacity: .55; }
+    body.details #world { filter: blur(28px); opacity: .42; }
 
     .stage {
       position: absolute;
@@ -61,12 +61,11 @@
       align-items: center;
       gap: 3px;
       transform: translate(15px, 8px);
-      animation: brand-in 1.95s cubic-bezier(.2, .7, .2, 1) both;
     }
 
-    .wordmark { font: 700 122px/.9 Arial, sans-serif; letter-spacing: -6px; }
-    .star { width: 85px; height: 85px; margin-top: -46px; }
-    #brand.has-image > :is(.wordmark, .star) { display: none; }
+    /* Keep the branding completely blank until the real logo has decoded. */
+    #brand { opacity: 0; animation: none; }
+    #brand.logo-ready { animation: brand-in 1.95s cubic-bezier(.2, .7, .2, 1) both; }
     #brand img { display: block; width: 440px; max-height: 170px; object-fit: contain; }
 
     .ellipse {
@@ -281,7 +280,26 @@
       background: transparent;
     }
 
-    #detail[open] { animation: fade-in .32s both; }
+    #detail[open] { animation: none; }
+    #detail.album-transition #cover { visibility: hidden; }
+    #detail.album-transition .album-flight { visibility: visible; }
+    #detail.album-transition #platform-control,
+    #detail.album-transition #release-caption,
+    #detail.album-transition #close { opacity: 0; }
+    #detail #platform-control, #detail #release-caption, #detail #close {
+      transition: opacity .32s ease;
+    }
+    .album-flight {
+      position: fixed;
+      margin: 0;
+      object-fit: cover;
+      pointer-events: none;
+      z-index: 2147483640;
+      transform-origin: top left;
+      will-change: transform, border-radius, opacity;
+      border: 1px solid #ffffff55;
+      box-sizing: border-box;
+    }
     #detail::backdrop { background: #0003; }
 
     #cover {
@@ -334,7 +352,7 @@
       width: var(--platform-thumb-width);
       height: var(--platform-thumb-length);
       pointer-events: none;
-      transition: top .22s;
+      transition: top .55s cubic-bezier(.22, 1, .36, 1);
     }
 
     #platform:focus-visible ~ #platform-thumb {
@@ -350,10 +368,14 @@
       font-size: 28px;
       font-weight: 700;
       white-space: nowrap;
-      transition: top .22s;
+      transition: top .55s cubic-bezier(.22, 1, .36, 1);
     }
 
     #platform-link:hover { text-decoration: underline; }
+    #platform-link { perspective: 520px; }
+    .platform-face { display: inline-flex; align-items: center; justify-content: center; transform-origin: 50% 50%; backface-visibility: hidden; }
+    .platform-face.is-exiting { position: absolute; inset: 0; pointer-events: none; }
+
     #platform-link img {
       display: block;
       width: auto;
@@ -555,7 +577,7 @@
         width: calc(var(--platform-thumb-length) * .65);
         height: calc(var(--platform-thumb-width) * .65);
         transform: translate(-50%, -50%);
-        transition: left .32s cubic-bezier(.22, .75, .25, 1);
+        transition: left .55s cubic-bezier(.22, 1, .36, 1);
       }
 
       #platform-control.dragging #platform-thumb { transition: none; }
@@ -569,13 +591,13 @@
         min-height: 44px;
         transform: translateX(-50%);
         font-size: 16px;
-        transition: left .32s cubic-bezier(.22, .75, .25, 1);
+        transition: left .55s cubic-bezier(.22, 1, .36, 1);
       }
 
       #platform-link img {
         max-width: 140px;
         max-height: 32px;
-        animation: platform-badge-in .22s ease-out both;
+        animation: none;
       }
       #close { left: auto; right: 3%; top: -19%; width: 44px; height: 44px; }
     }
@@ -601,17 +623,6 @@
       <h1 class="logo">
         <a id="brand" href="https://unitedmasters.com/m/price-numb" target="_blank" rel="noopener noreferrer"
           aria-label="UltraU — PRICE (Numb) on UnitedMasters">
-          <span class="wordmark">UltraU</span>
-          <svg class="star" viewBox="0 0 90 90" aria-hidden="true">
-            <defs>
-              <linearGradient id="star-metal" x2="100%" y2="100%">
-                <stop stop-color="#ccc"/>
-                <stop offset="1" stop-color="#262626"/>
-              </linearGradient>
-            </defs>
-            <path d="M64 3 57 35 86 35 57 54 51 87 37 67 5 86 26 56 12 35 40 35Z"
-              fill="none" stroke="url(#star-metal)" stroke-width="2"/>
-          </svg>
         </a>
       </h1>
 
@@ -671,12 +682,12 @@
       email: 'ulianaafinamust@gmail.com',
 
       socials: [
-        { name: 'Bandcamp', image: 'bc_icon.png', url: 'https://noangelss.bandcamp.com/' },
-        { name: 'SoundCloud', image: 'sc_icon.png', url: 'https://soundcloud.com/noangelss' },
+        { name: 'Bandcamp', image: 'bc_icon.png', url: 'https://ultrau.bandcamp.com/' },
+        { name: 'SoundCloud', image: 'sc_icon.png', url: 'https://soundcloud.com/ultra-u' },
         { name: 'Telegram', image: 'tg_icon.png', url: 'https://t.me/ultraupublic' },
         { name: 'Spotify', image: 'spotify_icon.png', url: 'https://open.spotify.com/artist/1qNz9xwSGlxJHGrlghoYs5?si=5Ab0L3qTRtSIe2tyBKgVAw' },
         { name: 'Instagram', image: 'ig_icon.png', url: 'https://www.instagram.com/ultraulia/' },
-        { name: 'YouTube', image: 'youtube_logo.png', url: 'https://www.youtube.com/' },
+        { name: 'YouTube', image: 'youtube_logo.png', url: 'https://www.youtube.com/@ultraulia' },
         { name: 'X', image: 'x_logo.png', url: 'https://x.com/ultraulia' }
       ],
 
@@ -783,6 +794,8 @@
     let currentSection = '';
     let dialDrag, coverDrag, platformDrag;
     let opener, releaseLinks = [];
+    let albumFlight = null;
+    let closingAlbum = false;
     let dialWheelTime = -Infinity;
     let dialWheelDistance = 0;
     let dialWheelStepped = false;
@@ -821,13 +834,16 @@
       });
     }
 
-    if (CONFIG.logo) {
+    const logoReady = new Promise(resolve => {
+      if (!CONFIG.logo) { resolve(false); return; }
       const logo = new Image();
       logo.alt = 'UltraU';
-      logo.onload = () => {
+      logo.onload = async () => {
+        try { await logo.decode(); } catch { /* onload already confirms image availability */ }
         const brand = $('#brand');
         brand.append(logo);
-        brand.classList.add('has-image');
+        brand.classList.add('logo-ready');
+        resolve(true);
 
         const canvas = document.createElement('canvas');
         canvas.width = canvas.height = 24;
@@ -853,8 +869,9 @@
           return;
         }
       };
+      logo.onerror = () => resolve(false);
       logo.src = CONFIG.logo;
-    }
+    });
 
     const coverRequests = [];
     const albums = CONFIG.albums.map(album => {
@@ -1020,8 +1037,14 @@
       });
       knob.setAttribute('aria-valuenow', tick);
       const a = rad(angle);
-      const x = geometry.rightX - (geometry.rightR - geometry.inset) * Math.cos(a);
-      const y = geometry.y + geometry.yr * Math.sin(a);
+      // Project onto the real ellipse then offset by a fixed distance along
+      // its inward unit normal (rather than shrinking x alone).
+      const cos = Math.cos(a), sin = Math.sin(a);
+      const normalLength = Math.hypot(cos / geometry.rightR, sin / geometry.yr);
+      const x = geometry.rightX - geometry.rightR * cos +
+        geometry.inset * (cos / geometry.rightR) / normalLength;
+      const y = geometry.y + geometry.yr * sin -
+        geometry.inset * (sin / geometry.yr) / normalLength;
       knob.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${-angle}deg)`;
 
       gallery.forEach((tile, index) => {
@@ -1239,51 +1262,137 @@
     let currentPlatform = 0;
     let lastPlatformWheel = -Infinity;
 
+    let platformLabelAnimations = [];
+    function makePlatformFace(link) {
+      const face = document.createElement('span');
+      face.className = 'platform-face';
+      const defaultBadge = PLATFORM_BADGES[link.name];
+      const source = link.badge ?? defaultBadge;
+      if (!source) {
+        face.textContent = link.name;
+        return face;
+      }
+      const badge = new Image();
+      badge.alt = link.name;
+      badge.addEventListener('error', () => {
+        if (!badge.isConnected) return;
+        if (defaultBadge && badge.getAttribute('src') !== defaultBadge) badge.src = defaultBadge;
+        else face.textContent = link.name;
+      });
+      badge.src = source;
+      face.append(badge);
+      return face;
+    }
+
     function showPlatform(withSound = false) {
       const index = Number(platform.value);
       const link = releaseLinks[index];
       if (!link) return;
       const changed = index !== currentPlatform;
       if (withSound && !changed) return;
+      const forward = index >= currentPlatform;
       currentPlatform = index;
       if (withSound) {
         prepareTicks(albumSound);
         playTick(albumSound);
       }
-      const defaultBadge = PLATFORM_BADGES[link.name];
-      const badgeSource = link.badge ?? defaultBadge;
+      platformLabelAnimations.forEach(animation => animation.cancel());
+      platformLabelAnimations = [];
+      const previous = platformLink.querySelector('.platform-face:not(.is-exiting)');
+      platformLink.querySelectorAll('.is-exiting').forEach(face => face.remove());
+      const next = makePlatformFace(link);
+      platformLink.append(next);
       platformLink.setAttribute('aria-label', link.name);
-      if (badgeSource) {
-        const badge = new Image();
-        badge.alt = link.name;
-        badge.addEventListener('error', () => {
-          if (badge.parentElement !== platformLink) return;
-          if (defaultBadge && badge.getAttribute('src') !== defaultBadge) {
-            badge.src = defaultBadge;
-          } else {
-            platformLink.textContent = link.name;
-          }
-        });
-        platformLink.replaceChildren(badge);
-        badge.src = badgeSource;
-      } else {
-        platformLink.textContent = link.name;
-      }
       platformLink.href = link.url;
       platform.setAttribute('aria-valuetext', link.name);
       updatePlatformPosition(index);
+
+      if (!previous || !changed || reducedMotion.matches || !dialog.open) {
+        previous?.remove();
+        return;
+      }
+      previous.classList.add('is-exiting');
+      const sign = forward ? 1 : -1;
+      const options = { duration: 470, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'both' };
+      const leaving = previous.animate([
+        { opacity: 1, transform: 'translateY(0) rotateX(0deg)', filter: 'blur(0px)' },
+        { opacity: 0, transform: `translateY(${-sign * 16}px) rotateX(${sign * 48}deg)`, filter: 'blur(4px)' }
+      ], options);
+      const entering = next.animate([
+        { opacity: 0, transform: `translateY(${sign * 16}px) rotateX(${-sign * 48}deg)`, filter: 'blur(4px)' },
+        { opacity: 1, transform: 'translateY(0) rotateX(0deg)', filter: 'blur(0px)' }
+      ], options);
+      platformLabelAnimations = [leaving, entering];
+      leaving.finished.catch(() => {}).then(() => { previous.remove(); });
+      entering.finished.catch(() => {}).then(() => {
+        if (platformLabelAnimations.includes(entering)) platformLabelAnimations = [];
+      });
     }
 
     function updatePlatformPosition(index) {
       const position = portrait.matches
         ? 10 + 80 * index / Math.max(1, releaseLinks.length - 1)
-        : 23 + 68 * index / Math.max(1, releaseLinks.length - 1);
+        : 8.55 + 82.9 * index / Math.max(1, releaseLinks.length - 1);
       platformControl.style.setProperty('--position', `${position}%`);
     }
 
+    function flyAlbum(imageURL, start, end, reverse = false) {
+      if (albumFlight) { albumFlight.cancel(); albumFlight = null; }
+      if (!imageURL || reducedMotion.matches) return Promise.resolve();
+      const clone = document.createElement('img');
+      clone.className = 'album-flight';
+      clone.alt = '';
+      clone.src = imageURL;
+      clone.style.left = `${start.left}px`;
+      clone.style.top = `${start.top}px`;
+      clone.style.width = `${start.width}px`;
+      clone.style.height = `${start.height}px`;
+      clone.style.borderRadius = reverse ? '52px' : '25px';
+      // A modal lives in the browser's top layer. The flying artwork must
+      // live inside it too, otherwise the modal obscures the transition.
+      dialog.append(clone);
+      const dx = end.left - start.left;
+      const dy = end.top - start.top;
+      const sx = end.width / Math.max(1, start.width);
+      const sy = end.height / Math.max(1, start.height);
+      const animation = clone.animate([
+        { transform: 'translate(0px, 0px) scale(1, 1)', borderRadius: reverse ? '52px' : '25px' },
+        { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, borderRadius: reverse ? '25px' : '52px' }
+      ], { duration: 780, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' });
+      albumFlight = animation;
+      return animation.finished.catch(() => {}).then(() => {
+        clone.remove();
+        if (albumFlight === animation) albumFlight = null;
+      });
+    }
+
+    function closeAlbum() {
+      if (!dialog.open || closingAlbum) return;
+      closingAlbum = true;
+      if (albumFlight) { albumFlight.cancel(); albumFlight = null; }
+      const start = cover.getBoundingClientRect();
+      const destination = opener?.getBoundingClientRect();
+      const image = cover.querySelector('img')?.src ?? opener?.querySelector('img')?.src;
+      dialog.classList.add('album-transition');
+      // The background unblurs over the same interval as the cover recedes.
+      document.body.classList.remove('details');
+      const finish = () => {
+        if (dialog.open) dialog.close();
+        closingAlbum = false;
+        dialog.classList.remove('album-transition');
+      };
+      if (destination && image) flyAlbum(image, start, destination, true).finally(finish);
+      else finish();
+    }
+
     function openAlbum(album, from) {
+      if (dialog.open || closingAlbum) return;
       opener = from;
+      const sourceRect = from.getBoundingClientRect();
       prepareTicks(albumSound);
+      platformLabelAnimations.forEach(animation => animation.cancel());
+      platformLabelAnimations = [];
+      platformLink.replaceChildren();
       currentPlatform = 0;
       lastPlatformWheel = -Infinity;
       $('#detail-title').textContent = album.name;
@@ -1299,15 +1408,25 @@
       platform.value = 0;
       platformControl.hidden = releaseLinks.length === 0;
       showPlatform();
-      document.body.classList.add('details');
+      dialog.classList.add('album-transition');
       dialog.showModal();
+      const destination = cover.getBoundingClientRect();
+      const imageURL = from.querySelector('img')?.src ?? album.image;
+      // Start both effects in the same frame so the zoom and blur feel linked.
+      requestAnimationFrame(() => {
+        if (!dialog.open) return;
+        document.body.classList.add('details');
+        flyAlbum(imageURL, sourceRect, destination).finally(() => {
+          if (dialog.open && !closingAlbum) dialog.classList.remove('album-transition');
+        });
+      });
     }
 
     function changePlatform(event) {
       const rect = platform.getBoundingClientRect();
       const progress = portrait.matches
         ? clamp(((event.clientX - rect.left) / rect.width - .1) / .8, 0, 1)
-        : clamp(((event.clientY - rect.top) / rect.height - .23) / .68, 0, 1);
+        : clamp(((event.clientY - rect.top) / rect.height - .0855) / .829, 0, 1);
       const max = Number(platform.max);
       if (portrait.matches && max > 0) {
         platformControl.style.setProperty('--drag-position', `${10 + 80 * progress}%`);
@@ -1350,10 +1469,15 @@
       showPlatform(true);
     }, { passive: false });
 
-    $('#close').addEventListener('click', () => dialog.close());
+    $('#close').addEventListener('click', closeAlbum);
 
     dialog.addEventListener('click', event => {
-      if (event.target === dialog || event.target === $('#detail-stage')) dialog.close();
+      if (event.target === dialog || event.target === $('#detail-stage')) closeAlbum();
+    });
+
+    dialog.addEventListener('cancel', event => {
+      event.preventDefault();
+      closeAlbum();
     });
 
     dialog.addEventListener('close', () => {
@@ -1363,6 +1487,7 @@
       cover.classList.remove('dragging');
       cover.style.transform = '';
       opener?.focus({ preventScroll: true });
+      if (!closingAlbum) dialog.classList.remove('album-transition');
     });
 
     cover.addEventListener('pointerdown', event => {
@@ -1470,6 +1595,8 @@
     resize();
 
     async function revealGallery() {
+      // Start the reveal clock only after the actual logo is ready (or fails).
+      await Promise.race([logoReady, new Promise(resolve => setTimeout(resolve, 3500))]);
       const logoAnimations = $('.logo').getAnimations({ subtree: true }).map(animation => animation.finished);
       const minimumIntro = reducedMotion.matches ? Promise.resolve() :
         new Promise(resolve => setTimeout(resolve, 2200));
